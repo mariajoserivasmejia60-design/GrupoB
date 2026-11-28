@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "766818527416",
+    "project_id": "sistema-integral-de-biblioteca",
+    "storage_bucket": "sistema-integral-de-biblioteca.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:766818527416:android:9309886d2fb9425a5dac4d",
+        "android_client_info": {
+          "package_name": "com.example.sistema_integral_de_gestion_de_biblioteca"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBMma43Z3hFH24rXvhDdVW4VzjAXCSOlWQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
