@@ -9,7 +9,7 @@ void main() {
       'lectorId': 'lector-1',
     });
 
-    expect(prestamo.estado, EstadoPrestamo.sinFechas);
+    expect(prestamo.estadoDerivado, EstadoPrestamo.sinFechas);
     expect(prestamo.fechaPrestamo, isNull);
     expect(prestamo.fechaLimite, isNull);
     expect(
@@ -17,7 +17,7 @@ void main() {
         'libroId': 'libro-1',
         'lectorId': 'lector-1',
         'fechaLimite': DateTime(2026, 12, 15),
-      }).estado,
+      }).estadoDerivado,
       EstadoPrestamo.sinFechas,
     );
   });
@@ -39,7 +39,7 @@ void main() {
         lectorId: base.lectorId,
         fechaPrestamo: base.fechaPrestamo,
         fechaLimite: inicioDeHoy,
-      ).estado,
+      ).estadoDerivado,
       EstadoPrestamo.activo,
     );
     expect(
@@ -49,7 +49,7 @@ void main() {
         lectorId: base.lectorId,
         fechaPrestamo: base.fechaPrestamo,
         fechaLimite: inicioDeHoy.subtract(const Duration(days: 1)),
-      ).estado,
+      ).estadoDerivado,
       EstadoPrestamo.vencido,
     );
     expect(
@@ -60,7 +60,7 @@ void main() {
         fechaPrestamo: base.fechaPrestamo,
         fechaLimite: inicioDeHoy.subtract(const Duration(days: 1)),
         fechaDevolucion: inicioDeHoy,
-      ).estado,
+      ).estadoDerivado,
       EstadoPrestamo.devuelto,
     );
   });
@@ -72,7 +72,7 @@ void main() {
       'estado': 'Devuelto',
     });
 
-    expect(prestamo.estado, EstadoPrestamo.devuelto);
+    expect(prestamo.estadoDerivado, EstadoPrestamo.devuelto);
   });
 
   test('catalog accepts the inventory fields used by the book module', () {

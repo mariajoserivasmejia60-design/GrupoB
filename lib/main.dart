@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 
-import 'screens/libros_screen.dart';
+import 'screens/dashboard_screen.dart';
 
 import 'firebase_options.dart';
 
@@ -55,7 +55,7 @@ class BibliotecaApp extends StatelessWidget {
           ),
         ),
       ),
-      home: const LibrosScreen(),
+      home: const DashboardScreen(),
     );
   }
 }

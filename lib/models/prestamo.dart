@@ -7,7 +7,7 @@ class Prestamo {
     required this.id,
     required this.libroId,
     required this.lectorId,
-    this.estadoGuardado = '',
+    this.estado = '',
     this.fechaPrestamo,
     this.fechaLimite,
     this.observaciones = '',
@@ -17,19 +17,20 @@ class Prestamo {
   final String id;
   final String libroId;
   final String lectorId;
-  final String estadoGuardado;
+  final String estado;
   final DateTime? fechaPrestamo;
   final DateTime? fechaLimite;
   final String observaciones;
   final DateTime? fechaDevolucion;
 
-  EstadoPrestamo get estado {
-    final estadoAnterior = estadoGuardado.trim().toLowerCase();
+  EstadoPrestamo get estadoDerivado {
+    final estadoAnterior = estado.trim().toLowerCase();
     if (fechaDevolucion != null ||
         estadoAnterior == 'devuelto' ||
         estadoAnterior == 'devuelta') {
       return EstadoPrestamo.devuelto;
     }
+
     final limite = fechaLimite;
     if (fechaPrestamo == null || limite == null) {
       return switch (estadoAnterior) {
@@ -50,7 +51,7 @@ class Prestamo {
   Map<String, dynamic> toMap() => {
     'libroId': libroId,
     'lectorId': lectorId,
-    'estado': fechaDevolucion == null ? 'activo' : 'devuelto',
+    'estado': estadoDerivado == EstadoPrestamo.devuelto ? 'devuelto' : 'activo',
     'fechaPrestamo': fechaPrestamo == null
         ? null
         : Timestamp.fromDate(fechaPrestamo!),
@@ -67,10 +68,11 @@ class Prestamo {
     id: id,
     libroId: datos['libroId']?.toString() ?? '',
     lectorId: datos['lectorId']?.toString() ?? '',
-    estadoGuardado: datos['estado']?.toString() ?? '',
+    estado: datos['estado']?.toString() ?? '',
     fechaPrestamo: _leerFecha(datos['fechaPrestamo']),
     fechaLimite: _leerFecha(datos['fechaLimite']),
-    observaciones: datos['observaciones']?.toString() ?? '',
+    observaciones:
+        (datos['observaciones'] ?? datos['observaciones '])?.toString() ?? '',
     fechaDevolucion: _leerFecha(datos['fechaDevolucion']),
   );
 

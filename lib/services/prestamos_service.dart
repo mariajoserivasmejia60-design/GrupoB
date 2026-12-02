@@ -156,7 +156,7 @@ class PrestamosService {
         throw const PrestamoOperacionException('El préstamo ya no existe.');
       }
       final actual = Prestamo.fromMap(snapshot.id, snapshot.data()!);
-      if (actual.estado != EstadoPrestamo.activo) {
+      if (actual.estadoDerivado != EstadoPrestamo.activo) {
         throw const PrestamoOperacionException(
           'Solo se pueden modificar préstamos activos.',
         );
@@ -181,7 +181,7 @@ class PrestamosService {
         prestamoSnapshot.id,
         prestamoSnapshot.data()!,
       );
-      if (prestamo.estado == EstadoPrestamo.devuelto) {
+      if (prestamo.estadoDerivado == EstadoPrestamo.devuelto) {
         throw const PrestamoOperacionException(
           'Este préstamo ya fue devuelto.',
         );

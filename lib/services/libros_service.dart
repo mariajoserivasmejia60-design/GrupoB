@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/libro.dart';
+import '../models/prestamo.dart';
 import '../utils/consulta_firestore.dart';
 
 class LibrosService {
@@ -15,10 +16,102 @@ class LibrosService {
   );
 
   Future<void> guardar(Libro libro) async {
-    if (libro.id.isEmpty) {
-      await _libros.add(libro.toMap());
-    } else {
-      await _libros.doc(libro.id).update(libro.toMap());
+    final total = libro.cantidadTotal;
+    final anio = libro.anio;
+    final isbn = Libro.normalizarIsbn(libro.isbn);
+    if (total == null ||
+        total < 0 ||
+        anio == null ||
+        anio < 1 ||
+        anio > DateTime.now().year ||
+        [
+          libro.titulo,
+          isbn,
+          libro.descripcion,
+          libro.editorial,
+          libro.autorId,
+          libro.generoId,
+        ].any((valor) => valor.trim().isEmpty)) {
+      throw const FormatException('Completa los datos válidos del libro.');
     }
+    final nuevo = libro.id.isEmpty;
+    final referencia = nuevo ? _libros.doc() : _libros.doc(libro.id);
+    await FirebaseFirestore.instance.runTransaction((transaccion) async {
+      final actual = await transaccion.get(referencia);
+      if (!nuevo && !actual.exists) {
+        throw const FormatException('El libro ya no existe.');
+      }
+      final catalogo = await _libros.get(
+        const GetOptions(source: Source.server),
+      );
+      if (catalogo.docs.any(
+        (doc) =>
+            doc.id != referencia.id &&
+            Libro.normalizarIsbn(doc.data()['isbn']?.toString() ?? '') == isbn,
+      )) {
+        throw const FormatException('Ya existe un libro con ese ISBN.');
+      }
+      final anterior = actual.data();
+      var prestados = 0;
+      if (anterior != null) {
+        final inventario = Libro.fromMap(actual.id, anterior);
+        final totalAnterior = inventario.cantidadTotal;
+        final disponibles = inventario.cantidadDisponible;
+        if (totalAnterior != null &&
+            disponibles != null &&
+            disponibles >= 0 &&
+            totalAnterior >= disponibles) {
+          prestados = totalAnterior - disponibles;
+        } else {
+          final historial = await _prestamosDelLibro(referencia.id)
+              .get(const GetOptions(source: Source.server));
+          prestados = historial.docs
+              .where((doc) => doc.data()['estado'] == 'activo')
+              .length;
+        }
+      }
+      if (total < prestados) {
+        throw FormatException(
+          'Hay $prestados ejemplares prestados. El total no puede ser menor.',
+        );
+      }
+      final datos = libro.toMap()..['cantidadDisponible'] = total - prestados;
+      if (nuevo) {
+        transaccion.set(referencia, datos);
+      } else {
+        transaccion.update(referencia, datos);
+      }
+    });
+  }
+
+  Query<Map<String, dynamic>> _prestamosDelLibro(String id) => FirebaseFirestore
+      .instance
+      .collection('prestamos')
+      .where('libroId', isEqualTo: id);
+
+  Stream<List<Prestamo>> observarHistorial(String id) => _prestamosDelLibro(id)
+      .snapshots()
+      .map(
+        (resultado) => [
+          for (final doc in resultado.docs)
+            Prestamo.fromMap(doc.id, doc.data()),
+        ],
+      );
+
+  Future<void> eliminar(String id) async {
+    final referencia = _libros.doc(id);
+    await FirebaseFirestore.instance.runTransaction((transaccion) async {
+      final libro = await transaccion.get(referencia);
+      if (!libro.exists) return;
+      final historial = await _prestamosDelLibro(id)
+          .limit(1)
+          .get(const GetOptions(source: Source.server));
+      if (historial.docs.isNotEmpty) {
+        throw const FormatException(
+          'No se puede eliminar un libro con historial de préstamos.',
+        );
+      }
+      transaccion.delete(referencia);
+    });
   }
 }

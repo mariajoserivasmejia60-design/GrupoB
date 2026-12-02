@@ -115,7 +115,7 @@ class _PrestamosScreenState extends State<PrestamosScreen> {
             children: [
               _detalle('Libro', _nombreLibro(prestamo, libro)),
               _detalle('Lector', _nombreLector(prestamo, lector)),
-              _detalle('Estado', _nombreEstado(prestamo.estado)),
+              _detalle('Estado', _nombreEstado(prestamo.estadoDerivado)),
               _detalle('Fecha de préstamo', _fecha(prestamo.fechaPrestamo)),
               _detalle('Fecha límite', _fecha(prestamo.fechaLimite)),
               _detalle('Fecha de devolución', _fecha(prestamo.fechaDevolucion)),
@@ -129,7 +129,7 @@ class _PrestamosScreenState extends State<PrestamosScreen> {
           ),
         ),
         actions: [
-          if (prestamo.estado == EstadoPrestamo.activo)
+          if (prestamo.estadoDerivado == EstadoPrestamo.activo)
             TextButton(
               onPressed: () {
                 Navigator.pop(context);
@@ -159,9 +159,12 @@ class _PrestamosScreenState extends State<PrestamosScreen> {
     final prestamos = datos.prestamos.where((prestamo) {
       final coincideEstado = switch (_filtro) {
         _FiltroPrestamo.todos => true,
-        _FiltroPrestamo.activos => prestamo.estado == EstadoPrestamo.activo,
-        _FiltroPrestamo.devueltos => prestamo.estado == EstadoPrestamo.devuelto,
-        _FiltroPrestamo.vencidos => prestamo.estado == EstadoPrestamo.vencido,
+        _FiltroPrestamo.activos =>
+          prestamo.estadoDerivado == EstadoPrestamo.activo,
+        _FiltroPrestamo.devueltos =>
+          prestamo.estadoDerivado == EstadoPrestamo.devuelto,
+        _FiltroPrestamo.vencidos =>
+          prestamo.estadoDerivado == EstadoPrestamo.vencido,
       };
       if (!coincideEstado) return false;
       if (termino.isEmpty) return true;
@@ -309,7 +312,7 @@ class _PrestamosScreenState extends State<PrestamosScreen> {
                             title: Text(_nombreLibro(prestamo, libro)),
                             subtitle: Text(
                               'Lector: ${_nombreLector(prestamo, lector)}\n'
-                              'Estado: ${_nombreEstado(prestamo.estado)} · '
+                              'Estado: ${_nombreEstado(prestamo.estadoDerivado)} · '
                               'Límite: ${_fecha(prestamo.fechaLimite)}',
                             ),
                             onTap: () => _verDetalle(datos, prestamo),
@@ -338,7 +341,7 @@ class _PrestamosScreenState extends State<PrestamosScreen> {
   );
 
   List<PopupMenuEntry<String>> _acciones(Prestamo prestamo) => [
-    if (prestamo.estado == EstadoPrestamo.activo)
+    if (prestamo.estadoDerivado == EstadoPrestamo.activo)
       const PopupMenuItem(
         value: 'editar',
         child: ListTile(
@@ -357,8 +360,8 @@ class _PrestamosScreenState extends State<PrestamosScreen> {
   ];
 
   static bool _puedeDevolverse(Prestamo prestamo) =>
-      (prestamo.estado == EstadoPrestamo.activo ||
-          prestamo.estado == EstadoPrestamo.vencido) &&
+      (prestamo.estadoDerivado == EstadoPrestamo.activo ||
+          prestamo.estadoDerivado == EstadoPrestamo.vencido) &&
       prestamo.fechaPrestamo != null &&
       prestamo.fechaLimite != null;
 
