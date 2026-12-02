@@ -10,9 +10,22 @@ class LectorDetalleScreen extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(dato.nombre)),
     body: ListView(
+      padding: const EdgeInsets.all(16),
       children: [
-        ListTile(title: const Text('nombre'), subtitle: Text(dato.nombre)),
-        ListTile(title: const Text('correo'), subtitle: Text(dato.correo)),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.person_outline),
+            title: const Text('Nombre'),
+            subtitle: Text(dato.nombre),
+          ),
+        ),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.email_outlined),
+            title: const Text('Correo'),
+            subtitle: Text(dato.correo),
+          ),
+        ),
       ],
     ),
   );

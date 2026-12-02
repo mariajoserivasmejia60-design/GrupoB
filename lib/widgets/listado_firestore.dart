@@ -41,8 +41,13 @@ class _ListadoFirestoreState<T> extends State<ListadoFirestore<T>> {
         final datos = snapshot.data ?? [];
         if (datos.isEmpty) return const Center(child: Text('No hay registros'));
         return ListView.builder(
+          padding: const EdgeInsets.all(16),
           itemCount: datos.length,
-          itemBuilder: (context, index) => widget.fila(datos[index]),
+          itemBuilder: (context, index) => Card(
+            clipBehavior: Clip.antiAlias,
+            margin: const EdgeInsets.only(bottom: 8),
+            child: widget.fila(datos[index]),
+          ),
         );
       },
     ),

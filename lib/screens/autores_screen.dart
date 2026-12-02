@@ -45,13 +45,21 @@ class _AutoresScreenState extends State<AutoresScreen> {
           }
 
           return ListView.builder(
+            padding: const EdgeInsets.all(16),
             itemCount: autores.length,
             itemBuilder: (context, index) {
               final autor = autores[index];
 
-              return ListTile(
-                title: Text(autor.nombre),
-                subtitle: Text(autor.nacionalidad),
+              return Card(
+                clipBehavior: Clip.antiAlias,
+                margin: const EdgeInsets.only(bottom: 8),
+                child: ListTile(
+                  leading: const CircleAvatar(
+                    child: Icon(Icons.person_outline),
+                  ),
+                  title: Text(autor.nombre),
+                  subtitle: Text(autor.nacionalidad),
+                ),
               );
             },
           );

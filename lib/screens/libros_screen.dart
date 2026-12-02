@@ -43,7 +43,6 @@ class _LibrosScreenState extends State<LibrosScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: const Text('Inventario de libros'),
-      backgroundColor: Colors.green.shade100,
       actions: [
         IconButton(
           tooltip: 'Módulos de biblioteca',
@@ -81,8 +80,16 @@ class _LibrosScreenState extends State<LibrosScreen> {
           itemBuilder: (context, index) {
             final libro = libros[index];
             return Card(
+              clipBehavior: Clip.antiAlias,
               margin: const EdgeInsets.only(bottom: 12),
               child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                leading: const CircleAvatar(
+                  child: Icon(Icons.menu_book_outlined),
+                ),
                 title: Text(
                   libro.tituloVisible,
                   style: const TextStyle(fontWeight: FontWeight.bold),

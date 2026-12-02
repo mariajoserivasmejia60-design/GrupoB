@@ -10,10 +10,29 @@ class LibroDetalleScreen extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(dato.titulo)),
     body: ListView(
+      padding: const EdgeInsets.all(16),
       children: [
-        ListTile(title: const Text('titulo'), subtitle: Text(dato.titulo)),
-        ListTile(title: const Text('autorId'), subtitle: Text(dato.autorId)),
-        ListTile(title: const Text('generoId'), subtitle: Text(dato.generoId)),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.menu_book_outlined),
+            title: const Text('Título'),
+            subtitle: Text(dato.titulo),
+          ),
+        ),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.person_outline),
+            title: const Text('ID del autor'),
+            subtitle: Text(dato.autorId),
+          ),
+        ),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.category_outlined),
+            title: const Text('ID del género'),
+            subtitle: Text(dato.generoId),
+          ),
+        ),
       ],
     ),
   );

@@ -20,17 +20,32 @@ class DashboardScreen extends StatelessWidget {
       'Préstamos': PrestamosScreen(),
       'Reportes': ReportesScreen(),
     };
+    const iconos = <String, IconData>{
+      'Autores': Icons.person_outline,
+      'Libros': Icons.menu_book_outlined,
+      'Géneros': Icons.category_outlined,
+      'Lectores': Icons.people_outline,
+      'Préstamos': Icons.swap_horiz,
+      'Reportes': Icons.bar_chart_outlined,
+    };
 
     return Scaffold(
       appBar: AppBar(title: const Text('Biblioteca')),
       body: ListView(
+        padding: const EdgeInsets.all(16),
         children: [
           for (final destino in destinos.entries)
-            ListTile(
-              title: Text(destino.key),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context)
-                  .push<void>(MaterialPageRoute(builder: (_) => destino.value)),
+            Card(
+              clipBehavior: Clip.antiAlias,
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                leading: CircleAvatar(child: Icon(iconos[destino.key]!)),
+                title: Text(destino.key),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(
+                  context,
+                ).push<void>(MaterialPageRoute(builder: (_) => destino.value)),
+              ),
             ),
         ],
       ),

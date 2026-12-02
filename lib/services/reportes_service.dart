@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'autores_service.dart';
+import 'lectores_service.dart';
 
 class ReportesService {
   Future<List<MapEntry<String, int>>> obtenerTotales() async {
@@ -8,7 +9,7 @@ class ReportesService {
       'libros',
       AutoresService.coleccion,
       'generos',
-      'lectores',
+      LectorsService.coleccion,
       'prestamos',
       'devoluciones',
     ];
