@@ -26,6 +26,27 @@ class LectorDetalleScreen extends StatelessWidget {
             subtitle: Text(dato.correo),
           ),
         ),
+        for (final (icono, etiqueta, valor) in [
+          (Icons.badge_outlined, 'Código', dato.codigo),
+          (Icons.phone_outlined, 'Teléfono', dato.telefono),
+          (Icons.info_outline, 'Estado', switch (dato.activo) {
+            true => 'Activo',
+            false => 'Inactivo',
+            null => '',
+          }),
+          (Icons.calendar_today_outlined, 'Fecha de registro', switch (dato.fechaRegistro) {
+            final DateTime fecha =>
+              MaterialLocalizations.of(context).formatCompactDate(fecha.toLocal()),
+            null => '',
+          }),
+        ])
+          Card(
+            child: ListTile(
+              leading: Icon(icono),
+              title: Text(etiqueta),
+              subtitle: Text(valor.trim().isEmpty ? 'Sin registrar' : valor),
+            ),
+          ),
       ],
     ),
   );
