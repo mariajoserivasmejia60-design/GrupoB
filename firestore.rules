@@ -1,0 +1,22 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Ventana de evaluación con datos ficticios. La fecha se interpreta en UTC.
+    function evaluacionActiva() {
+      return request.time < timestamp.date(2026, 12, 10);
+    }
+
+    match /{coleccion}/{id} {
+      allow read, create, update, delete: if evaluacionActiva()
+        && coleccion in ['libros', 'autores', 'generos', 'lectores'];
+    }
+
+    match /prestamos/{id} {
+      allow read, create, update: if evaluacionActiva();
+    }
+
+    match /devoluciones/{id} {
+      allow read, create, update: if evaluacionActiva();
+    }
+  }
+}

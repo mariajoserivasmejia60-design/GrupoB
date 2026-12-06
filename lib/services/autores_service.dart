@@ -7,7 +7,7 @@ import 'libros_service.dart';
 class AutorConLibrosException implements Exception {}
 
 class AutoresService {
-  static const coleccion = 'autores ';
+  static const coleccion = 'autores';
 
   final _referencia = FirebaseFirestore.instance.collection(coleccion);
 

@@ -23,10 +23,10 @@ class BibliotecaApp extends StatelessWidget {
       title: 'Sistema Integral de Biblioteca',
       theme: ThemeData(
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2E7D32)),
-        scaffoldBackgroundColor: const Color(0xFFF5F7F5),
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF086B65)),
+        scaffoldBackgroundColor: const Color(0xFFF3F7F8),
         appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFF2E7D32),
+          backgroundColor: Color(0xFF123742),
           foregroundColor: Colors.white,
           elevation: 1,
           scrolledUnderElevation: 1,

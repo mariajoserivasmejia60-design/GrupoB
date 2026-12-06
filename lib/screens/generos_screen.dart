@@ -17,6 +17,7 @@ class GenerosScreen extends StatefulWidget {
 class _GenerosScreenState extends State<GenerosScreen> {
   final _servicio = GenerosService();
   late Future<_DatosGeneros> _consulta = _cargar();
+  bool _eliminando = false;
 
   Future<_DatosGeneros> _cargar() async {
     final generos = await _servicio.obtener();
@@ -44,7 +45,18 @@ class _GenerosScreenState extends State<GenerosScreen> {
     );
   }
 
-  Future<void> _eliminar(Genero genero) async {
+  Future<void> _eliminar(Genero genero, int cantidadLibros) async {
+    if (_eliminando) return;
+    if (cantidadLibros > 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Este género tiene libros asociados. Asígnales otro género antes de eliminarlo.',
+          ),
+        ),
+      );
+      return;
+    }
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -62,7 +74,8 @@ class _GenerosScreenState extends State<GenerosScreen> {
         ],
       ),
     );
-    if (confirmar != true) return;
+    if (!mounted || confirmar != true || _eliminando) return;
+    setState(() => _eliminando = true);
 
     try {
       await _servicio.eliminar(genero.id);
@@ -91,6 +104,8 @@ class _GenerosScreenState extends State<GenerosScreen> {
           content: Text('Error al eliminar: ${mensajeFirestore(error)}'),
         ),
       );
+    } finally {
+      if (mounted) setState(() => _eliminando = false);
     }
   }
 
@@ -142,18 +157,18 @@ class _GenerosScreenState extends State<GenerosScreen> {
                   genero.nombre.isEmpty ? 'Género sin nombre' : genero.nombre,
                 ),
                 subtitle: Text(
+                  '${genero.descripcion.isEmpty ? '' : '${genero.descripcion}\n'}'
                   '$cantidadLibros ${cantidadLibros == 1 ? 'libro asociado' : 'libros asociados'}',
                 ),
                 trailing: PopupMenuButton<String>(
-                  tooltip: cantidadLibros == 0
-                      ? 'Acciones del género'
-                      : 'No se puede eliminar: tiene libros asociados',
+                  tooltip: 'Acciones del género',
+                  enabled: !_eliminando,
                   onSelected: (accion) {
                     if (accion == 'editar') _abrirFormulario(genero);
-                    if (accion == 'eliminar') _eliminar(genero);
+                    if (accion == 'eliminar') _eliminar(genero, cantidadLibros);
                   },
-                  itemBuilder: (context) => [
-                    const PopupMenuItem(
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(
                       value: 'editar',
                       child: ListTile(
                         leading: Icon(Icons.edit_outlined),
@@ -162,7 +177,6 @@ class _GenerosScreenState extends State<GenerosScreen> {
                     ),
                     PopupMenuItem(
                       value: 'eliminar',
-                      enabled: cantidadLibros == 0,
                       child: ListTile(
                         leading: Icon(Icons.delete_outline),
                         title: Text('Eliminar'),

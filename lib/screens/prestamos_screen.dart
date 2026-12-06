@@ -4,6 +4,7 @@ import '../models/prestamo.dart';
 import '../services/prestamos_service.dart';
 import '../utils/firestore_error.dart';
 import '../widgets/error_carga.dart';
+import 'devolucion_form_screen.dart';
 import 'prestamo_form_screen.dart';
 
 enum _FiltroPrestamo { todos, activos, devueltos, vencidos }
@@ -60,45 +61,16 @@ class _PrestamosScreenState extends State<PrestamosScreen> {
   }
 
   Future<void> _devolver(Prestamo prestamo) async {
-    final confirmar = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Registrar devolución'),
-        content: const Text(
-          'Se registrará la devolución y se repondrá un ejemplar disponible.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Confirmar devolución'),
-          ),
-        ],
+    final guardado = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => DevolucionFormScreen(prestamoId: prestamo.id),
       ),
     );
-    if (confirmar != true) return;
-
-    try {
-      await _servicio.registrarDevolucion(prestamo.id);
-      if (!mounted) return;
-      setState(() {
-        _consulta = _cargar();
-      });
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Devolución registrada')));
-    } catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Error al registrar devolución: ${mensajeFirestore(error)}',
-          ),
-        ),
-      );
-    }
+    if (!mounted || guardado != true) return;
+    setState(() => _consulta = _cargar());
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Devolución registrada')),
+    );
   }
 
   Future<void> _verDetalle(_DatosPrestamos datos, Prestamo prestamo) async {
