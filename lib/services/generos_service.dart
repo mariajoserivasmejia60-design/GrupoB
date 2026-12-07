@@ -23,6 +23,9 @@ class GenerosService {
   Future<void> guardar(Genero genero) async {
     final nombre = genero.nombre.trim();
     if (nombre.isEmpty) throw ArgumentError('El nombre es obligatorio.');
+    if (!await nombreDisponible(nombre, excluirId: genero.id)) {
+      throw const GeneroDuplicadoException();
+    }
 
     if (genero.id.isEmpty) {
       await _generos.add({'nombre': nombre});
@@ -47,4 +50,8 @@ class GenerosService {
 
 class GeneroConLibrosException implements Exception {
   const GeneroConLibrosException();
+}
+
+class GeneroDuplicadoException implements Exception {
+  const GeneroDuplicadoException();
 }

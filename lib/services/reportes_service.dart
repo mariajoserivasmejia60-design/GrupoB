@@ -15,6 +15,11 @@ class ReportesService {
     ];
     return Future.wait(
       colecciones.map((nombre) async {
+        if (nombre == AutoresService.coleccion) {
+          final autores = await AutoresService().obtenerAutores();
+          return MapEntry(nombre, autores.length);
+        }
+
         final resultado = await FirebaseFirestore.instance
             .collection(nombre)
             .count()

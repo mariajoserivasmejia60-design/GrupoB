@@ -208,6 +208,7 @@ class _DevolucionFormScreenState extends State<DevolucionFormScreen> {
                 enabled: !_guardando,
                 controller: _observaciones,
                 maxLines: 3,
+                maxLength: 500,
                 decoration: const InputDecoration(labelText: 'Observaciones'),
               ),
               const SizedBox(height: 20),

@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../models/libro.dart';
 import '../services/autores_service.dart';
 import '../services/generos_service.dart';
 import '../services/libros_service.dart';
 import '../utils/firestore_error.dart';
+import '../utils/isbn_input_formatter.dart';
 import '../widgets/error_carga.dart';
 
 typedef _Opciones = ({
@@ -103,6 +105,9 @@ class _LibroFormScreenState extends State<LibroFormScreen> {
     TextEditingController controlador, {
     bool numerico = false,
     int lineas = 1,
+    String? hintText,
+    String? helperText,
+    List<TextInputFormatter>? inputFormatters,
     String? Function(String)? validar,
   }) => Padding(
     padding: const EdgeInsets.only(bottom: 16),
@@ -111,7 +116,12 @@ class _LibroFormScreenState extends State<LibroFormScreen> {
       enabled: !_guardando,
       maxLines: lineas,
       keyboardType: numerico ? TextInputType.number : null,
-      decoration: InputDecoration(labelText: etiqueta),
+      inputFormatters: inputFormatters,
+      decoration: InputDecoration(
+        labelText: etiqueta,
+        hintText: hintText,
+        helperText: helperText,
+      ),
       validator: (valor) {
         final texto = (valor ?? '').trim();
         return texto.isEmpty ? 'Campo obligatorio' : validar?.call(texto);
@@ -185,7 +195,11 @@ class _LibroFormScreenState extends State<LibroFormScreen> {
                   _campo(
                     'ISBN',
                     _isbn,
-                    validar: (valor) => Libro.normalizarIsbn(valor).isEmpty
+                    hintText: '978-0-306-40615-7',
+                    helperText:
+                        'Escribe solo números; los guiones se agregan solos.',
+                    inputFormatters: [IsbnInputFormatter()],
+                    validar: (valor) => !Libro.isbnValido(valor)
                         ? 'Ingresa un ISBN válido'
                         : null,
                   ),

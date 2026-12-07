@@ -19,20 +19,25 @@ class LibrosService {
     final total = libro.cantidadTotal;
     final anio = libro.anio;
     final isbn = Libro.normalizarIsbn(libro.isbn);
-    if (total == null ||
-        total < 0 ||
-        anio == null ||
-        anio < 1 ||
-        anio > DateTime.now().year ||
-        [
-          libro.titulo,
-          isbn,
-          libro.descripcion,
-          libro.editorial,
-          libro.autorId,
-          libro.generoId,
-        ].any((valor) => valor.trim().isEmpty)) {
-      throw const FormatException('Completa los datos válidos del libro.');
+    if ([
+      libro.titulo,
+      libro.descripcion,
+      libro.editorial,
+      libro.autorId,
+      libro.generoId,
+    ].any((valor) => valor.trim().isEmpty)) {
+      throw const FormatException('Completa todos los campos del libro.');
+    }
+    if (!Libro.isbnValido(isbn)) {
+      throw const FormatException('Ingresa un ISBN-10 o ISBN-13 válido.');
+    }
+    if (anio == null || anio < 1 || anio > DateTime.now().year) {
+      throw const FormatException('Ingresa un año de publicación válido.');
+    }
+    if (total == null || total < 0) {
+      throw const FormatException(
+        'Los ejemplares totales deben ser un entero no negativo.',
+      );
     }
     final nuevo = libro.id.isEmpty;
     final referencia = nuevo ? _libros.doc() : _libros.doc(libro.id);

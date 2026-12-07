@@ -58,6 +58,7 @@ class DevolucionesService {
     required String observaciones,
   }) async {
     _validarCondicion(condicion);
+    _validarObservaciones(observaciones);
     final prestamoRef = _db.collection('prestamos').doc(prestamoId);
     // Un ID por préstamo impide dos devoluciones simultáneas.
     final devolucionRef = _devoluciones.doc(prestamoId);
@@ -131,6 +132,7 @@ class DevolucionesService {
 
   Future<void> corregir(String id, String condicion, String observaciones) {
     _validarCondicion(condicion);
+    _validarObservaciones(observaciones);
     return _devoluciones.doc(id).update({
       'condicion': condicion,
       'observaciones': observaciones.trim(),
@@ -140,6 +142,14 @@ class DevolucionesService {
   void _validarCondicion(String condicion) {
     if (!Devolucion.condiciones.containsKey(condicion)) {
       throw const FormatException('Selecciona una condición válida.');
+    }
+  }
+
+  void _validarObservaciones(String observaciones) {
+    if (observaciones.length > 500) {
+      throw const FormatException(
+        'Las observaciones no pueden superar 500 caracteres.',
+      );
     }
   }
 

@@ -77,12 +77,19 @@ class _LibrosScreenState extends State<LibrosScreen> {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(texto)));
 
+  void _recargarRelaciones() {
+    final relaciones = _cargarRelaciones();
+    setState(() {
+      _relaciones = relaciones;
+    });
+  }
+
   Future<void> _abrirFormulario([Libro? libro]) async {
     final guardado = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => LibroFormScreen(libro: libro)),
     );
     if (!mounted || guardado != true) return;
-    setState(() => _relaciones = _cargarRelaciones());
+    _recargarRelaciones();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(libro == null ? 'Libro registrado' : 'Libro actualizado'),
@@ -104,7 +111,7 @@ class _LibrosScreenState extends State<LibrosScreen> {
         if (snapshot.hasError) {
           return ErrorCarga(
             mensaje: mensajeFirestore(snapshot.error!),
-            reintentar: () => setState(() => _relaciones = _cargarRelaciones()),
+            reintentar: _recargarRelaciones,
           );
         }
         final relaciones = snapshot.data;

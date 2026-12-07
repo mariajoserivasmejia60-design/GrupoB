@@ -32,27 +32,17 @@ class _GeneroFormScreenState extends State<GeneroFormScreen> {
     setState(() => _guardando = true);
     try {
       final nombre = _nombre.text.trim();
-      final disponible = await _servicio.nombreDisponible(
-        nombre,
-        excluirId: widget.genero?.id,
-      );
-      if (!mounted) return;
-      if (!disponible) {
-        setState(() {
-          _guardando = false;
-          _errorNombre = 'Ya existe un género con ese nombre';
-        });
-        _formulario.currentState!.validate();
-        return;
-      }
-
       await _servicio.guardar(
-        Genero(
-          id: widget.genero?.id ?? '',
-          nombre: nombre,
-        ),
+        Genero(id: widget.genero?.id ?? '', nombre: nombre),
       );
       if (mounted) Navigator.pop(context, true);
+    } on GeneroDuplicadoException {
+      if (!mounted) return;
+      setState(() {
+        _guardando = false;
+        _errorNombre = 'Ya existe un género con ese nombre';
+      });
+      _formulario.currentState!.validate();
     } catch (error) {
       if (!mounted) return;
       setState(() => _guardando = false);

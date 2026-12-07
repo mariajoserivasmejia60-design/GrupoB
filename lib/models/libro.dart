@@ -27,8 +27,32 @@ class Libro {
 
   bool get disponible => activo && (cantidadDisponible ?? 0) > 0;
 
-  static String normalizarIsbn(String valor) =>
-      valor.replaceAll(RegExp(r'[\s-]+'), '').toUpperCase();
+  static String normalizarIsbn(String valor) => valor
+      .replaceFirst(RegExp(r'^\s*ISBN\s*[-:]?\s*', caseSensitive: false), '')
+      .replaceAll(RegExp(r'[\s-]+'), '')
+      .toUpperCase();
+
+  static bool isbnValido(String valor) {
+    final isbn = normalizarIsbn(valor);
+
+    if (RegExp(r'^\d{9}[\dX]$').hasMatch(isbn)) {
+      var suma = 0;
+      for (var indice = 0; indice < isbn.length; indice++) {
+        final digito = isbn[indice] == 'X' ? 10 : int.parse(isbn[indice]);
+        suma += digito * (10 - indice);
+      }
+      return suma % 11 == 0;
+    }
+
+    if (!RegExp(r'^\d{13}$').hasMatch(isbn)) return false;
+
+    var suma = 0;
+    for (var indice = 0; indice < 12; indice++) {
+      suma += int.parse(isbn[indice]) * (indice.isEven ? 1 : 3);
+    }
+    final digitoControl = (10 - suma % 10) % 10;
+    return int.parse(isbn[12]) == digitoControl;
+  }
 
   String get tituloVisible =>
       titulo.trim().isEmpty ? 'Libro sin título' : titulo;
