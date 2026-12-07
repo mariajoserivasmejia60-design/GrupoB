@@ -11,5 +11,6 @@ void main() {
     await tester.pump();
 
     expect(find.text('Ingresa el nombre del género'), findsOneWidget);
+    expect(find.text('Ingresa la descripción del género'), findsOneWidget);
   });
 }

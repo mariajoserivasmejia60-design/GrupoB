@@ -56,7 +56,10 @@ class _PrestamoFormScreenState extends State<PrestamoFormScreen> {
   }
 
   Future<void> _seleccionarFechaLimite() async {
-    final primeraFecha = _dia(_fechaPrestamo);
+    final inicio = _fechaPrestamo;
+    final siguienteDia = DateTime(inicio.year, inicio.month, inicio.day + 1);
+    final hoy = _dia(DateTime.now());
+    final primeraFecha = siguienteDia.isBefore(hoy) ? hoy : siguienteDia;
     final actual = _fechaLimite;
     final initialDate = actual == null || _dia(actual).isBefore(primeraFecha)
         ? primeraFecha
@@ -281,8 +284,8 @@ class _PrestamoFormScreenState extends State<PrestamoFormScreen> {
                   if (fecha == null) {
                     return 'Selecciona la fecha límite de devolución';
                   }
-                  if (_dia(fecha).isBefore(_dia(_fechaPrestamo))) {
-                    return 'La fecha límite no puede preceder al préstamo';
+                  if (!_dia(fecha).isAfter(_dia(_fechaPrestamo))) {
+                    return 'La fecha límite debe ser posterior al préstamo';
                   }
                   if (_dia(fecha).isBefore(_dia(DateTime.now()))) {
                     return 'La fecha límite debe ser hoy o una fecha futura';

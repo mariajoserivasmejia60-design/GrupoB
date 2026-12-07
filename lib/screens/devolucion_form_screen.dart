@@ -10,9 +10,10 @@ import '../utils/firestore_error.dart';
 import '../widgets/error_carga.dart';
 
 class DevolucionFormScreen extends StatefulWidget {
-  const DevolucionFormScreen({super.key, this.devolucion});
+  const DevolucionFormScreen({super.key, this.devolucion, this.prestamoId});
 
   final Devolucion? devolucion;
+  final String? prestamoId;
 
   @override
   State<DevolucionFormScreen> createState() => _DevolucionFormScreenState();
@@ -26,14 +27,18 @@ class _DevolucionFormScreenState extends State<DevolucionFormScreen> {
   );
   late String? _condicion = widget.devolucion?.condicion;
   late Future<Map<String, String>> _pendientes = _cargarPendientes();
-  String? _prestamoId;
+  late String? _prestamoId = widget.prestamoId;
   DateTime _fecha = DateTime.now();
   bool _guardando = false;
 
   bool get _editando => widget.devolucion != null;
 
   Future<Map<String, String>> _cargarPendientes() async {
-    final prestamos = await _servicio.obtenerPendientes();
+    final pendientes = await _servicio.obtenerPendientes();
+    final prestamos = pendientes.where(
+      (prestamo) =>
+          widget.prestamoId == null || prestamo.id == widget.prestamoId,
+    );
     if (prestamos.isEmpty) return {};
     final (libros, lectores) = await (
       LibrosService().obtener(),
@@ -86,30 +91,33 @@ class _DevolucionFormScreenState extends State<DevolucionFormScreen> {
     try {
       final devolucion = widget.devolucion;
       if (devolucion == null) {
-        await _servicio.registrar(
-          prestamoId: _prestamoId!,
-          fecha: _fecha,
-          condicion: _condicion!,
-          observaciones: _observaciones.text,
-        );
+        await _servicio
+            .registrar(
+              prestamoId: _prestamoId!,
+              fecha: _fecha,
+              condicion: _condicion!,
+              observaciones: _observaciones.text,
+            )
+            .timeout(const Duration(seconds: 20));
       } else {
-        await _servicio.corregir(
-          devolucion.id,
-          _condicion!,
-          _observaciones.text,
-        );
+        await _servicio
+            .corregir(devolucion.id, _condicion!, _observaciones.text)
+            .timeout(const Duration(seconds: 20));
       }
-      if (mounted) Navigator.pop(context, true);
+      if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.pop(context, true);
+      }
     } catch (error) {
-      if (!mounted) return;
-      setState(() => _guardando = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            error is FormatException ? error.message : mensajeFirestore(error),
-          ),
-        ),
-      );
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      final mensaje = switch (error) {
+        TimeoutException() => 'Firebase tardó en responder. Revisa el historial de devoluciones antes de reintentar.',
+        FormatException() => error.message,
+        _ => mensajeFirestore(error),
+      };
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(mensaje)));
+    } finally {
+      if (mounted) setState(() => _guardando = false);
     }
   }
 
@@ -135,8 +143,12 @@ class _DevolucionFormScreenState extends State<DevolucionFormScreen> {
                 return const Center(child: CircularProgressIndicator());
               }
               if (prestamos.isEmpty) {
-                return const Center(
-                  child: Text('No hay préstamos pendientes de devolución'),
+                return Center(
+                  child: Text(
+                    widget.prestamoId == null
+                        ? 'No hay préstamos pendientes de devolución'
+                        : 'Este préstamo ya no está pendiente de devolución',
+                  ),
                 );
               }
               return _campos(prestamos);
@@ -172,7 +184,9 @@ class _DevolucionFormScreenState extends State<DevolucionFormScreen> {
                         ),
                       ),
                   ],
-                  onChanged: _guardando ? null : (valor) => _prestamoId = valor,
+                  onChanged: _guardando || widget.prestamoId != null
+                      ? null
+                      : (valor) => _prestamoId = valor,
                   validator: (valor) =>
                       valor == null ? 'Selecciona un préstamo' : null,
                 ),

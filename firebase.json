@@ -1,1 +1,26 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"sistema-integral-de-biblioteca","appId":"1:766818527416:android:9309886d2fb9425a5dac4d","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"sistema-integral-de-biblioteca","configurations":{"android":"1:766818527416:android:9309886d2fb9425a5dac4d","web":"1:766818527416:web:0856288d1681f7e85dac4d","windows":"1:766818527416:web:77a7d331ce683d0d5dac4d"}}}}}}
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "sistema-integral-de-biblioteca",
+          "appId": "1:766818527416:android:9309886d2fb9425a5dac4d",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "sistema-integral-de-biblioteca",
+          "configurations": {
+            "android": "1:766818527416:android:9309886d2fb9425a5dac4d",
+            "web": "1:766818527416:web:0856288d1681f7e85dac4d",
+            "windows": "1:766818527416:web:77a7d331ce683d0d5dac4d"
+          }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "rules": "firestore.rules"
+  }
+}

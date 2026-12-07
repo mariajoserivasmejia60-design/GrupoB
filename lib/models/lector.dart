@@ -34,4 +34,17 @@ class Lector {
       _ => null,
     },
   );
+
+  Map<String, dynamic> toMap() {
+    return {
+      'nombre': nombre.trim(),
+      'correo': correo.trim(),
+      'codigo': codigo.trim().toUpperCase(),
+      'telefono': telefono.trim(),
+      'activo': activo ?? false,
+      'fechaRegistro': fechaRegistro == null
+          ? null
+          : Timestamp.fromDate(fechaRegistro!),
+    };
+  }
 }

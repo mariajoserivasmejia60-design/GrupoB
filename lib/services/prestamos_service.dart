@@ -169,70 +169,6 @@ class PrestamosService {
     });
   }
 
-  Future<void> registrarDevolucion(String prestamoId) async {
-    final prestamoRef = _prestamos.doc(prestamoId);
-    await _firestore.runTransaction((transaccion) async {
-      final prestamoSnapshot = await transaccion.get(prestamoRef);
-      if (!prestamoSnapshot.exists) {
-        throw const PrestamoOperacionException('El préstamo ya no existe.');
-      }
-
-      final prestamo = Prestamo.fromMap(
-        prestamoSnapshot.id,
-        prestamoSnapshot.data()!,
-      );
-      if (prestamo.estadoDerivado == EstadoPrestamo.devuelto) {
-        throw const PrestamoOperacionException(
-          'Este préstamo ya fue devuelto.',
-        );
-      }
-      if (prestamo.fechaLimite == null || prestamo.fechaPrestamo == null) {
-        throw const PrestamoOperacionException(
-          'Completa las fechas del préstamo antes de registrar la devolución.',
-        );
-      }
-
-      final libroRef = _firestore.collection('libros').doc(prestamo.libroId);
-      final libroSnapshot = await transaccion.get(libroRef);
-      if (!libroSnapshot.exists) {
-        throw const PrestamoOperacionException(
-          'No se encontró el libro para reponer el ejemplar.',
-        );
-      }
-
-      final datosLibro = libroSnapshot.data()!;
-      final campoEjemplares = _campoInventario(
-        datosLibro,
-        'cantidadTotal',
-        'ejemplares',
-      );
-      final campoDisponibles = _campoInventario(
-        datosLibro,
-        'cantidadDisponible',
-        'disponibles',
-      );
-      final ejemplares = _leerCantidad(datosLibro[campoEjemplares]);
-      final disponibles = _leerCantidad(datosLibro[campoDisponibles]);
-      if (ejemplares == null || disponibles == null) {
-        throw const PrestamoOperacionException(
-          'El inventario del libro debe tener los campos enteros '
-          '"ejemplares" y "disponibles".',
-        );
-      }
-      if (disponibles >= ejemplares) {
-        throw const PrestamoOperacionException(
-          'No se puede reponer el ejemplar: revisa la disponibilidad del libro.',
-        );
-      }
-
-      transaccion.update(libroRef, {campoDisponibles: disponibles + 1});
-      transaccion.update(prestamoRef, {
-        'fechaDevolucion': Timestamp.fromDate(DateTime.now()),
-        'estado': 'devuelto',
-      });
-    });
-  }
-
   static String _campoInventario(
     Map<String, dynamic> datos,
     String preferido,
@@ -263,9 +199,9 @@ class PrestamosService {
       fechaLimite.month,
       fechaLimite.day,
     );
-    if (limite.isBefore(inicio)) {
+    if (!limite.isAfter(inicio)) {
       throw const PrestamoOperacionException(
-        'La fecha límite no puede ser anterior a la fecha del préstamo.',
+        'La fecha límite debe ser posterior a la fecha del préstamo.',
       );
     }
     final ahora = DateTime.now();

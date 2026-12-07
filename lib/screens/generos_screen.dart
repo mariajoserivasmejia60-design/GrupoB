@@ -17,14 +17,16 @@ class GenerosScreen extends StatefulWidget {
 class _GenerosScreenState extends State<GenerosScreen> {
   final _servicio = GenerosService();
   late Future<_DatosGeneros> _consulta = _cargar();
+  bool _eliminando = false;
 
   Future<_DatosGeneros> _cargar() async {
     final generos = await _servicio.obtener();
     final libros = await LibrosService().obtener();
-    return _DatosGeneros(
-      generos: generos,
-      librosGeneroIds: libros.map((libro) => libro.generoId),
-    );
+    final titulosPorGenero = <String, List<String>>{};
+    for (final libro in libros) {
+      (titulosPorGenero[libro.generoId] ??= []).add(libro.tituloVisible);
+    }
+    return _DatosGeneros(generos, titulosPorGenero);
   }
 
   Future<void> _abrirFormulario([Genero? genero]) async {
@@ -44,7 +46,18 @@ class _GenerosScreenState extends State<GenerosScreen> {
     );
   }
 
-  Future<void> _eliminar(Genero genero) async {
+  Future<void> _eliminar(Genero genero, int cantidadLibros) async {
+    if (_eliminando) return;
+    if (cantidadLibros > 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Este género tiene libros asociados. Asígnales otro género antes de eliminarlo.',
+          ),
+        ),
+      );
+      return;
+    }
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -62,7 +75,8 @@ class _GenerosScreenState extends State<GenerosScreen> {
         ],
       ),
     );
-    if (confirmar != true) return;
+    if (!mounted || confirmar != true || _eliminando) return;
+    setState(() => _eliminando = true);
 
     try {
       await _servicio.eliminar(genero.id);
@@ -91,6 +105,8 @@ class _GenerosScreenState extends State<GenerosScreen> {
           content: Text('Error al eliminar: ${mensajeFirestore(error)}'),
         ),
       );
+    } finally {
+      if (mounted) setState(() => _eliminando = false);
     }
   }
 
@@ -130,7 +146,9 @@ class _GenerosScreenState extends State<GenerosScreen> {
           itemCount: generos.length,
           itemBuilder: (context, index) {
             final genero = generos[index];
-            final cantidadLibros = datos.cantidadPorGenero[genero.id] ?? 0;
+            final titulos =
+                datos.titulosPorGenero[genero.id] ?? const <String>[];
+            final cantidadLibros = titulos.length;
             return Card(
               clipBehavior: Clip.antiAlias,
               margin: const EdgeInsets.only(bottom: 8),
@@ -144,16 +162,58 @@ class _GenerosScreenState extends State<GenerosScreen> {
                 subtitle: Text(
                   '$cantidadLibros ${cantidadLibros == 1 ? 'libro asociado' : 'libros asociados'}',
                 ),
+                onTap: () => showDialog<void>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: Text(
+                      genero.nombre.isEmpty
+                          ? 'Género sin nombre'
+                          : genero.nombre,
+                    ),
+                    content: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (genero.descripcion.trim().isNotEmpty) ...[
+                            Text(genero.descripcion),
+                            const SizedBox(height: 16),
+                          ],
+                          Text(
+                            'Libros asociados',
+                            style: Theme.of(context).textTheme.titleSmall,
+                          ),
+                          const SizedBox(height: 8),
+                          if (titulos.isEmpty)
+                            const Text(
+                              'No hay libros registrados en este género.',
+                            )
+                          else
+                            for (final titulo in titulos)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 6),
+                                child: Text('• $titulo'),
+                              ),
+                        ],
+                      ),
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        child: const Text('Cerrar'),
+                      ),
+                    ],
+                  ),
+                ),
                 trailing: PopupMenuButton<String>(
-                  tooltip: cantidadLibros == 0
-                      ? 'Acciones del género'
-                      : 'No se puede eliminar: tiene libros asociados',
+                  tooltip: 'Acciones del género',
+                  enabled: !_eliminando,
                   onSelected: (accion) {
                     if (accion == 'editar') _abrirFormulario(genero);
-                    if (accion == 'eliminar') _eliminar(genero);
+                    if (accion == 'eliminar') _eliminar(genero, cantidadLibros);
                   },
-                  itemBuilder: (context) => [
-                    const PopupMenuItem(
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(
                       value: 'editar',
                       child: ListTile(
                         leading: Icon(Icons.edit_outlined),
@@ -162,7 +222,6 @@ class _GenerosScreenState extends State<GenerosScreen> {
                     ),
                     PopupMenuItem(
                       value: 'eliminar',
-                      enabled: cantidadLibros == 0,
                       child: ListTile(
                         leading: Icon(Icons.delete_outline),
                         title: Text('Eliminar'),
@@ -180,24 +239,8 @@ class _GenerosScreenState extends State<GenerosScreen> {
 }
 
 class _DatosGeneros {
-  _DatosGeneros({
-    required this.generos,
-    required Iterable<String> librosGeneroIds,
-  }) : cantidadPorGenero = _contarLibros(librosGeneroIds);
+  const _DatosGeneros(this.generos, this.titulosPorGenero);
 
   final List<Genero> generos;
-  final Map<String, int> cantidadPorGenero;
-
-  static Map<String, int> _contarLibros(Iterable<String> generoIds) {
-    final cantidades = <String, int>{};
-    for (final generoId in generoIds) {
-      if (generoId.isEmpty) continue;
-      cantidades.update(
-        generoId,
-        (cantidad) => cantidad + 1,
-        ifAbsent: () => 1,
-      );
-    }
-    return cantidades;
-  }
+  final Map<String, List<String>> titulosPorGenero;
 }

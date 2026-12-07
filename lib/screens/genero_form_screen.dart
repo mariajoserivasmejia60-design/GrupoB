@@ -16,6 +16,9 @@ class GeneroFormScreen extends StatefulWidget {
 class _GeneroFormScreenState extends State<GeneroFormScreen> {
   final _formulario = GlobalKey<FormState>();
   late final _nombre = TextEditingController(text: widget.genero?.nombre);
+  late final _descripcion = TextEditingController(
+    text: widget.genero?.descripcion,
+  );
   final _servicio = GenerosService();
   String? _errorNombre;
   bool _guardando = false;
@@ -23,17 +26,23 @@ class _GeneroFormScreenState extends State<GeneroFormScreen> {
   @override
   void dispose() {
     _nombre.dispose();
+    _descripcion.dispose();
     super.dispose();
   }
 
   Future<void> _guardar() async {
+    if (_guardando) return;
     _errorNombre = null;
     if (!_formulario.currentState!.validate()) return;
     setState(() => _guardando = true);
     try {
       final nombre = _nombre.text.trim();
       await _servicio.guardar(
-        Genero(id: widget.genero?.id ?? '', nombre: nombre),
+        Genero(
+          id: widget.genero?.id ?? '',
+          nombre: nombre,
+          descripcion: _descripcion.text.trim(),
+        ),
       );
       if (mounted) Navigator.pop(context, true);
     } on GeneroDuplicadoException {
@@ -86,6 +95,17 @@ class _GeneroFormScreenState extends State<GeneroFormScreen> {
                   }
                   return _errorNombre;
                 },
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _descripcion,
+                enabled: !_guardando,
+                maxLines: 3,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(labelText: 'Descripción'),
+                validator: (valor) => (valor ?? '').trim().isEmpty
+                    ? 'Ingresa la descripción del género'
+                    : null,
               ),
               const SizedBox(height: 24),
               FilledButton.icon(

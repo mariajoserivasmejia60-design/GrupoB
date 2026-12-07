@@ -23,14 +23,19 @@ class GenerosService {
   Future<void> guardar(Genero genero) async {
     final nombre = genero.nombre.trim();
     if (nombre.isEmpty) throw ArgumentError('El nombre es obligatorio.');
+    final descripcion = genero.descripcion.trim();
+    if (descripcion.isEmpty) {
+      throw ArgumentError('La descripción es obligatoria.');
+    }
     if (!await nombreDisponible(nombre, excluirId: genero.id)) {
       throw const GeneroDuplicadoException();
     }
+    final datos = {'nombre': nombre, 'descripcion': descripcion};
 
     if (genero.id.isEmpty) {
-      await _generos.add({'nombre': nombre});
+      await _generos.add(datos);
     } else {
-      await _generos.doc(genero.id).update({'nombre': nombre});
+      await _generos.doc(genero.id).update(datos);
     }
   }
 
@@ -39,7 +44,7 @@ class GenerosService {
         .collection('libros')
         .where('generoId', isEqualTo: id)
         .limit(1)
-        .get();
+        .get(const GetOptions(source: Source.server));
     if (librosAsociados.docs.isNotEmpty) {
       throw const GeneroConLibrosException();
     }
