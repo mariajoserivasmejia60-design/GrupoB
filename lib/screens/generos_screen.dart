@@ -22,10 +22,11 @@ class _GenerosScreenState extends State<GenerosScreen> {
   Future<_DatosGeneros> _cargar() async {
     final generos = await _servicio.obtener();
     final libros = await LibrosService().obtener();
-    return _DatosGeneros(
-      generos: generos,
-      librosGeneroIds: libros.map((libro) => libro.generoId),
-    );
+    final titulosPorGenero = <String, List<String>>{};
+    for (final libro in libros) {
+      (titulosPorGenero[libro.generoId] ??= []).add(libro.tituloVisible);
+    }
+    return _DatosGeneros(generos, titulosPorGenero);
   }
 
   Future<void> _abrirFormulario([Genero? genero]) async {
@@ -145,7 +146,9 @@ class _GenerosScreenState extends State<GenerosScreen> {
           itemCount: generos.length,
           itemBuilder: (context, index) {
             final genero = generos[index];
-            final cantidadLibros = datos.cantidadPorGenero[genero.id] ?? 0;
+            final titulos =
+                datos.titulosPorGenero[genero.id] ?? const <String>[];
+            final cantidadLibros = titulos.length;
             return Card(
               clipBehavior: Clip.antiAlias,
               margin: const EdgeInsets.only(bottom: 8),
@@ -157,8 +160,50 @@ class _GenerosScreenState extends State<GenerosScreen> {
                   genero.nombre.isEmpty ? 'Género sin nombre' : genero.nombre,
                 ),
                 subtitle: Text(
-                  '${genero.descripcion.isEmpty ? '' : '${genero.descripcion}\n'}'
                   '$cantidadLibros ${cantidadLibros == 1 ? 'libro asociado' : 'libros asociados'}',
+                ),
+                onTap: () => showDialog<void>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: Text(
+                      genero.nombre.isEmpty
+                          ? 'Género sin nombre'
+                          : genero.nombre,
+                    ),
+                    content: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (genero.descripcion.trim().isNotEmpty) ...[
+                            Text(genero.descripcion),
+                            const SizedBox(height: 16),
+                          ],
+                          Text(
+                            'Libros asociados',
+                            style: Theme.of(context).textTheme.titleSmall,
+                          ),
+                          const SizedBox(height: 8),
+                          if (titulos.isEmpty)
+                            const Text(
+                              'No hay libros registrados en este género.',
+                            )
+                          else
+                            for (final titulo in titulos)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 6),
+                                child: Text('• $titulo'),
+                              ),
+                        ],
+                      ),
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        child: const Text('Cerrar'),
+                      ),
+                    ],
+                  ),
                 ),
                 trailing: PopupMenuButton<String>(
                   tooltip: 'Acciones del género',
@@ -194,24 +239,8 @@ class _GenerosScreenState extends State<GenerosScreen> {
 }
 
 class _DatosGeneros {
-  _DatosGeneros({
-    required this.generos,
-    required Iterable<String> librosGeneroIds,
-  }) : cantidadPorGenero = _contarLibros(librosGeneroIds);
+  const _DatosGeneros(this.generos, this.titulosPorGenero);
 
   final List<Genero> generos;
-  final Map<String, int> cantidadPorGenero;
-
-  static Map<String, int> _contarLibros(Iterable<String> generoIds) {
-    final cantidades = <String, int>{};
-    for (final generoId in generoIds) {
-      if (generoId.isEmpty) continue;
-      cantidades.update(
-        generoId,
-        (cantidad) => cantidad + 1,
-        ifAbsent: () => 1,
-      );
-    }
-    return cantidades;
-  }
+  final Map<String, List<String>> titulosPorGenero;
 }

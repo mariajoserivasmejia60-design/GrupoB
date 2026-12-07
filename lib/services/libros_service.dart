@@ -36,39 +36,49 @@ class LibrosService {
     }
     final nuevo = libro.id.isEmpty;
     final referencia = nuevo ? _libros.doc() : _libros.doc(libro.id);
+    const servidor = GetOptions(source: Source.server);
+    final catalogo = await _libros.get(servidor).timeout(
+      const Duration(seconds: 10),
+    );
+    if (catalogo.docs.any(
+      (doc) =>
+          doc.id != referencia.id &&
+          Libro.normalizarIsbn(doc.data()['isbn']?.toString() ?? '') == isbn,
+    )) {
+      throw const FormatException('Ya existe un libro con ese ISBN.');
+    }
+    if (nuevo) {
+      await referencia.set(libro.toMap()..['cantidadDisponible'] = total);
+      return;
+    }
+
+    final anteriorALaEdicion = catalogo.docs
+        .where((doc) => doc.id == referencia.id)
+        .firstOrNull;
+    final datosPrevios = anteriorALaEdicion?.data();
+    final inventarioPrevio = datosPrevios == null
+        ? null
+        : Libro.fromMap(referencia.id, datosPrevios);
+    int? prestadosHistoricos;
+    if (inventarioPrevio != null && _prestados(inventarioPrevio) == null) {
+      final historial = await _prestamosDelLibro(referencia.id).get(servidor);
+      prestadosHistoricos = historial.docs
+          .where((doc) => doc.data()['estado'] == 'activo')
+          .length;
+    }
+
     await FirebaseFirestore.instance.runTransaction((transaccion) async {
       final actual = await transaccion.get(referencia);
-      if (!nuevo && !actual.exists) {
+      final anterior = actual.data();
+      if (anterior == null) {
         throw const FormatException('El libro ya no existe.');
       }
-      final catalogo = await _libros.get(
-        const GetOptions(source: Source.server),
-      );
-      if (catalogo.docs.any(
-        (doc) =>
-            doc.id != referencia.id &&
-            Libro.normalizarIsbn(doc.data()['isbn']?.toString() ?? '') == isbn,
-      )) {
-        throw const FormatException('Ya existe un libro con ese ISBN.');
-      }
-      final anterior = actual.data();
-      var prestados = 0;
-      if (anterior != null) {
-        final inventario = Libro.fromMap(actual.id, anterior);
-        final totalAnterior = inventario.cantidadTotal;
-        final disponibles = inventario.cantidadDisponible;
-        if (totalAnterior != null &&
-            disponibles != null &&
-            disponibles >= 0 &&
-            totalAnterior >= disponibles) {
-          prestados = totalAnterior - disponibles;
-        } else {
-          final historial = await _prestamosDelLibro(referencia.id)
-              .get(const GetOptions(source: Source.server));
-          prestados = historial.docs
-              .where((doc) => doc.data()['estado'] == 'activo')
-              .length;
-        }
+      final prestados =
+          _prestados(Libro.fromMap(actual.id, anterior)) ?? prestadosHistoricos;
+      if (prestados == null) {
+        throw const FormatException(
+          'El inventario cambió. Vuelve a intentar guardar.',
+        );
       }
       if (total < prestados) {
         throw FormatException(
@@ -76,12 +86,20 @@ class LibrosService {
         );
       }
       final datos = libro.toMap()..['cantidadDisponible'] = total - prestados;
-      if (nuevo) {
-        transaccion.set(referencia, datos);
-      } else {
-        transaccion.update(referencia, datos);
-      }
+      transaccion.update(referencia, datos);
     });
+  }
+
+  int? _prestados(Libro libro) {
+    final total = libro.cantidadTotal;
+    final disponibles = libro.cantidadDisponible;
+    if (total == null ||
+        disponibles == null ||
+        disponibles < 0 ||
+        disponibles > total) {
+      return null;
+    }
+    return total - disponibles;
   }
 
   Query<Map<String, dynamic>> _prestamosDelLibro(String id) => FirebaseFirestore

@@ -72,29 +72,37 @@ class _LibroFormScreenState extends State<LibroFormScreen> {
     if (_guardando || !_formulario.currentState!.validate()) return;
     setState(() => _guardando = true);
     try {
-      await LibrosService().guardar(
-        Libro(
-          id: widget.libro?.id ?? '',
-          titulo: _titulo.text.trim(),
-          isbn: _isbn.text.trim(),
-          descripcion: _descripcion.text.trim(),
-          editorial: _editorial.text.trim(),
-          anio: int.parse(_anio.text.trim()),
-          cantidadTotal: int.parse(_total.text.trim()),
-          autorId: _autor!,
-          generoId: _genero!,
-          activo: _activo,
-        ),
-      );
-      if (mounted) Navigator.pop(context, true);
+      await LibrosService()
+          .guardar(
+            Libro(
+              id: widget.libro?.id ?? '',
+              titulo: _titulo.text.trim(),
+              isbn: _isbn.text.trim(),
+              descripcion: _descripcion.text.trim(),
+              editorial: _editorial.text.trim(),
+              anio: int.parse(_anio.text.trim()),
+              cantidadTotal: int.parse(_total.text.trim()),
+              autorId: _autor!,
+              generoId: _genero!,
+              activo: _activo,
+            ),
+          )
+          .timeout(const Duration(seconds: 20));
+      if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.pop(context, true);
+      }
     } catch (error) {
       if (!mounted) return;
-      setState(() => _guardando = false);
+      if (ModalRoute.of(context)?.isCurrent != true) return;
       final mensaje = error is FormatException
           ? error.message
+          : error is TimeoutException
+          ? 'Firebase tardó en responder. Revisa el catálogo antes de volver a guardar.'
           : mensajeFirestore(error);
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(mensaje)));
+    } finally {
+      if (mounted) setState(() => _guardando = false);
     }
   }
 
@@ -227,9 +235,7 @@ class _LibroFormScreenState extends State<LibroFormScreen> {
                           : null;
                     },
                   ),
-                  const Text(
-                    'Los ejemplares disponibles se calculan al guardar.',
-                  ),
+
                   SwitchListTile(
                     title: const Text('Activo en el catálogo'),
                     value: _activo,

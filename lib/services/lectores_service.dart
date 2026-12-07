@@ -6,7 +6,9 @@ import '../utils/consulta_firestore.dart';
 
 class LectorConPrestamosException implements Exception {}
 
-class CodigoDuplicadoException implements Exception {}
+class CodigoLectorDuplicadoException implements Exception {
+  const CodigoLectorDuplicadoException();
+}
 
 class LectorsService {
   static const coleccion = 'lectores';
@@ -36,7 +38,7 @@ class LectorsService {
   }
 
   // Verificar si existe un código duplicado.
-  Future<bool> codigoExiste(String codigo, {String? excluirId}) async {
+  Future<bool> _codigoExiste(String codigo) async {
     final consulta = await _referencia.get(
       const GetOptions(source: Source.server),
     );
@@ -47,33 +49,37 @@ class LectorsService {
       final codigoGuardado =
           doc.data()['codigo']?.toString().trim().toUpperCase() ?? '';
 
-      return doc.id != excluirId && codigoGuardado == codigoNormalizado;
+      return codigoGuardado == codigoNormalizado;
     });
   }
 
-  // Registrar un nuevo lector.
+  String generarCodigo() =>
+      'LEC-${_referencia.doc().id.substring(0, 8).toUpperCase()}';
+
+  // Registrar un nuevo lector con el código mostrado en el formulario.
   Future<void> registrar(Lector lector) async {
-    if (await codigoExiste(lector.codigo)) {
-      throw CodigoDuplicadoException();
+    final codigo = lector.codigo;
+    if (!RegExp(r'^LEC-[A-Z0-9]{8}$').hasMatch(codigo)) {
+      throw const FormatException('Código de lector inválido.');
     }
-
-    final datos = lector.toMap();
-
-    datos['fechaRegistro'] = FieldValue.serverTimestamp();
-
-    await _referencia.add(datos);
+    if (await _codigoExiste(codigo)) {
+      throw const CodigoLectorDuplicadoException();
+    }
+    final referencia = _referencia.doc(codigo);
+    final datos = lector.toMap()
+      ..['fechaRegistro'] = FieldValue.serverTimestamp();
+    await _firestore.runTransaction((transaccion) async {
+      final existente = await transaccion.get(referencia);
+      if (existente.exists) throw const CodigoLectorDuplicadoException();
+      transaccion.set(referencia, datos);
+    });
   }
 
   // Actualizar información del lector.
   Future<void> actualizar(Lector lector) async {
-    if (await codigoExiste(lector.codigo, excluirId: lector.id)) {
-      throw CodigoDuplicadoException();
-    }
-
-    final datos = lector.toMap();
-
-    // Conservar la fecha original de registro.
-    datos.remove('fechaRegistro');
+    final datos = lector.toMap()
+      ..remove('codigo')
+      ..remove('fechaRegistro');
 
     await _referencia.doc(lector.id).update(datos);
   }

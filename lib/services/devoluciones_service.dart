@@ -62,6 +62,18 @@ class DevolucionesService {
     // Un ID por préstamo impide dos devoluciones simultáneas.
     final devolucionRef = _devoluciones.doc(prestamoId);
 
+    // Los registros históricos podían tener un ID distinto al del préstamo.
+    final antiguas = await _devoluciones
+        .where('prestamoId', isEqualTo: prestamoId)
+        .limit(1)
+        .get(const GetOptions(source: Source.server))
+        .timeout(const Duration(seconds: 8));
+    if (antiguas.docs.isNotEmpty) {
+      throw const FormatException(
+        'Ya existe una devolución para este préstamo.',
+      );
+    }
+
     await _db.runTransaction((transaccion) async {
       final documento = await transaccion.get(prestamoRef);
       final datos = documento.data();
@@ -104,16 +116,6 @@ class DevolucionesService {
           disponibles >= total) {
         throw const FormatException(
           'Revisa el inventario del libro. Debe haber un ejemplar prestado para reincorporarlo.',
-        );
-      }
-      // También detecta devoluciones antiguas con ID automático.
-      final antiguas = await _devoluciones
-          .where('prestamoId', isEqualTo: prestamoId)
-          .limit(1)
-          .get(const GetOptions(source: Source.server));
-      if (antiguas.docs.isNotEmpty) {
-        throw const FormatException(
-          'Ya existe una devolución para este préstamo.',
         );
       }
       final dias = _diaCivil(fecha).difference(_diaCivil(limite)).inDays;

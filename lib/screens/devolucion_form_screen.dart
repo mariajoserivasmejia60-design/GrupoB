@@ -36,7 +36,8 @@ class _DevolucionFormScreenState extends State<DevolucionFormScreen> {
   Future<Map<String, String>> _cargarPendientes() async {
     final pendientes = await _servicio.obtenerPendientes();
     final prestamos = pendientes.where(
-      (prestamo) => widget.prestamoId == null || prestamo.id == widget.prestamoId,
+      (prestamo) =>
+          widget.prestamoId == null || prestamo.id == widget.prestamoId,
     );
     if (prestamos.isEmpty) return {};
     final (libros, lectores) = await (
@@ -90,30 +91,33 @@ class _DevolucionFormScreenState extends State<DevolucionFormScreen> {
     try {
       final devolucion = widget.devolucion;
       if (devolucion == null) {
-        await _servicio.registrar(
-          prestamoId: _prestamoId!,
-          fecha: _fecha,
-          condicion: _condicion!,
-          observaciones: _observaciones.text,
-        );
+        await _servicio
+            .registrar(
+              prestamoId: _prestamoId!,
+              fecha: _fecha,
+              condicion: _condicion!,
+              observaciones: _observaciones.text,
+            )
+            .timeout(const Duration(seconds: 20));
       } else {
-        await _servicio.corregir(
-          devolucion.id,
-          _condicion!,
-          _observaciones.text,
-        );
+        await _servicio
+            .corregir(devolucion.id, _condicion!, _observaciones.text)
+            .timeout(const Duration(seconds: 20));
       }
-      if (mounted) Navigator.pop(context, true);
+      if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.pop(context, true);
+      }
     } catch (error) {
-      if (!mounted) return;
-      setState(() => _guardando = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            error is FormatException ? error.message : mensajeFirestore(error),
-          ),
-        ),
-      );
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      final mensaje = switch (error) {
+        TimeoutException() => 'Firebase tardó en responder. Revisa el historial de devoluciones antes de reintentar.',
+        FormatException() => error.message,
+        _ => mensajeFirestore(error),
+      };
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(mensaje)));
+    } finally {
+      if (mounted) setState(() => _guardando = false);
     }
   }
 
@@ -140,9 +144,11 @@ class _DevolucionFormScreenState extends State<DevolucionFormScreen> {
               }
               if (prestamos.isEmpty) {
                 return Center(
-                  child: Text(widget.prestamoId == null
-                      ? 'No hay préstamos pendientes de devolución'
-                      : 'Este préstamo ya no está pendiente de devolución'),
+                  child: Text(
+                    widget.prestamoId == null
+                        ? 'No hay préstamos pendientes de devolución'
+                        : 'Este préstamo ya no está pendiente de devolución',
+                  ),
                 );
               }
               return _campos(prestamos);

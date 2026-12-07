@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../models/lector.dart';
 import '../services/lectores_service.dart';
@@ -31,12 +32,17 @@ class _LectorFormScreenState extends State<LectorFormScreen> {
     super.initState();
 
     _nombre = TextEditingController(text: widget.lector?.nombre ?? '');
-
-    _codigo = TextEditingController(text: widget.lector?.codigo ?? '');
+    _codigo = TextEditingController(
+      text: widget.lector?.codigo ?? _servicio.generarCodigo(),
+    );
 
     _correo = TextEditingController(text: widget.lector?.correo ?? '');
 
-    _telefono = TextEditingController(text: widget.lector?.telefono ?? '');
+    final telefono = widget.lector?.telefono ?? '';
+    final digitos = telefono.replaceAll(RegExp(r'[^0-9]'), '');
+    _telefono = TextEditingController(
+      text: digitos.length == 8 ? _formatearTelefono(digitos) : telefono,
+    );
 
     _activo = widget.lector == null ? true : widget.lector!.activo == true;
   }
@@ -84,7 +90,7 @@ class _LectorFormScreenState extends State<LectorFormScreen> {
     final lector = Lector(
       id: widget.lector?.id ?? '',
       nombre: _nombre.text.trim(),
-      codigo: _codigo.text.trim().toUpperCase(),
+      codigo: _codigo.text,
       correo: _correo.text.trim(),
       telefono: _telefono.text.trim(),
       activo: _activo,
@@ -103,11 +109,15 @@ class _LectorFormScreenState extends State<LectorFormScreen> {
       if (!mounted) return;
 
       Navigator.pop(context, true);
-    } on CodigoDuplicadoException {
+    } on CodigoLectorDuplicadoException {
       if (!mounted) return;
-
+      _codigo.text = _servicio.generarCodigo();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Ya existe un lector con ese código.')),
+        const SnackBar(
+          content: Text(
+            'Ese código ya estaba en uso. Se generó otro; vuelve a guardar.',
+          ),
+        ),
       );
     } catch (error) {
       if (!mounted) return;
@@ -159,14 +169,11 @@ class _LectorFormScreenState extends State<LectorFormScreen> {
 
               TextFormField(
                 controller: _codigo,
-                enabled: !_guardando,
-                textCapitalization: TextCapitalization.characters,
+                readOnly: true,
                 decoration: const InputDecoration(
                   labelText: 'Código del lector',
-                  hintText: 'LEC-001',
                   prefixIcon: Icon(Icons.badge_outlined),
                 ),
-                validator: _validarCampo,
               ),
 
               const SizedBox(height: 16),
@@ -188,11 +195,16 @@ class _LectorFormScreenState extends State<LectorFormScreen> {
                 controller: _telefono,
                 enabled: !_guardando,
                 keyboardType: TextInputType.phone,
+                inputFormatters: const [_FormatoTelefono()],
                 decoration: const InputDecoration(
                   labelText: 'Teléfono',
+                  hintText: '8859-5475',
                   prefixIcon: Icon(Icons.phone_outlined),
                 ),
-                validator: _validarCampo,
+                validator: (valor) =>
+                    RegExp(r'^[0-9]{4}-[0-9]{4}$').hasMatch(valor ?? '')
+                    ? null
+                    : 'Ingresa los 8 dígitos del teléfono',
               ),
 
               const SizedBox(height: 16),
@@ -240,6 +252,39 @@ class _LectorFormScreenState extends State<LectorFormScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+String _formatearTelefono(String digitos) => digitos.length <= 4
+    ? digitos
+    : '${digitos.substring(0, 4)}-${digitos.substring(4)}';
+
+class _FormatoTelefono extends TextInputFormatter {
+  const _FormatoTelefono();
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    if (!newValue.composing.isCollapsed) return newValue;
+
+    final soloDigitos = RegExp(r'[^0-9]');
+    var digitos = newValue.text.replaceAll(soloDigitos, '');
+    if (digitos.length > 8) digitos = digitos.substring(0, 8);
+    final texto = _formatearTelefono(digitos);
+    final posicion = newValue.selection.extentOffset;
+    final antesDelCursor = posicion < 0
+        ? digitos.length
+        : newValue.text
+              .substring(0, posicion)
+              .replaceAll(soloDigitos, '')
+              .length;
+    final cursor = antesDelCursor + (antesDelCursor > 4 ? 1 : 0);
+    return TextEditingValue(
+      text: texto,
+      selection: TextSelection.collapsed(offset: cursor.clamp(0, texto.length)),
     );
   }
 }
