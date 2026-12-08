@@ -86,8 +86,32 @@ Verifica estos mínimos en Firebase antes de la demostración. Usa datos fictici
 
 ### Capturas
 
-Captura de una versión anterior del Dashboard web en Chrome, con los indicadores de Firestore.
+#### Resumen de la biblioteca
 
-![Dashboard de la biblioteca](docs/capturas/dashboard.png)
+El panel principal reúne los indicadores del catálogo, el inventario y la circulación de ejemplares.
 
-Pendiente actualizar la captura de Resumen e incorporar capturas del catálogo, préstamos, devoluciones y reportes.
+![Resumen de la biblioteca](docs/capturas/resumen.png)
+
+#### Catálogo de libros
+
+El inventario permite buscar por título, ISBN o autor, filtrar por género y disponibilidad y consultar cuántos ejemplares quedan de cada título.
+
+![Inventario de libros](docs/capturas/catalogo.png)
+
+#### Préstamos
+
+El listado muestra el lector, el libro, el estado y la fecha límite de cada préstamo. Incluye búsqueda y filtro por estado.
+
+![Listado de préstamos](docs/capturas/prestamos.png)
+
+#### Historial del lector
+
+El detalle resume los préstamos activos, vencidos y devueltos del lector e incluye las fechas y los días de retraso de la devolución registrada.
+
+![Historial de préstamos de un lector](docs/capturas/historial-lector.png)
+
+#### Reportes
+
+El reporte de circulación muestra los préstamos del rango seleccionado con sus títulos, lectores y fechas.
+
+![Reporte de préstamos por rango de fechas](docs/capturas/reportes.png)
